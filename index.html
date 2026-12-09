@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="maroon" data-mode="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>e-Rapor SD Sederhana (Supabase + GitHub)</title>
+  <link rel="stylesheet" href="assets/style.css">
+  <!-- SheetJS untuk baca & ekspor Excel (.xlsx/.xls/.csv) langsung di browser -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"
+          onerror="this.onerror=null;this.src='https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js'"></script>
+</head>
+<body>
+
+<div id="loadingOverlay" class="hidden">
+  <div class="loading-box">
+    <div class="spinner"></div>
+    <span id="loadingText" class="fw-semi small">Memproses data...</span>
+  </div>
+</div>
+
+<div id="toastBox"></div>
+
+<!-- MODAL GLOBAL -->
+<div id="appModal" class="modal-backdrop hidden">
+  <div id="modalDialog" class="modal-dialog">
+    <div class="modal-header">
+      <h4 id="modalTitle">Modal</h4>
+      <button class="btn btn-outline-light btn-xs" onclick="closeModal()" aria-label="Tutup">
+        <svg class="ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div id="modalBody" class="modal-body"></div>
+    <div id="modalFooter" class="modal-footer"></div>
+  </div>
+</div>
+
+<!-- HALAMAN LOGIN SPLIT-SCREEN MODERN -->
+<div id="loginView" class="login-page hidden">
+  <div class="login-shell">
+    <div class="login-hero">
+      <div>
+        <div class="login-badge-top">
+          <svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          e-Rapor SD Sederhana • Cloud Supabase
+        </div>
+        <div class="login-emblem" id="loginLogoBox">
+          <svg class="ico" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M8 7h6"/><path d="M8 11h8"/></svg>
+        </div>
+        <h2 id="loginSchoolName">e-Rapor SD Sederhana</h2>
+        <p>Pengelolaan nilai rapor, kokurikuler, leger, dan transkrip ijazah SD yang ringkas sesuai Panduan Pembelajaran &amp; Asesmen 2025.</p>
+
+        <div class="login-features">
+          <div class="login-feat-item">
+            <svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 13h2"/><path d="M14 13h2"/><path d="M8 17h2"/><path d="M14 17h2"/></svg>
+            <span>Tanpa sinkron Dapodik — cukup unggah Excel GTK &amp; PD</span>
+          </div>
+          <div class="login-feat-item">
+            <svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>
+            <span>Deskripsi otomatis, Kokurikuler 2025/2026 &amp; Transkrip Ijazah</span>
+          </div>
+          <div class="login-feat-item">
+            <svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span>Akses Online GitHub Pages + PostgreSQL Supabase (RLS Aman)</span>
+          </div>
+        </div>
+      </div>
+      <div class="small mt-3" style="opacity:.75;">Direktorat SD Compatible • Format PPA 2025</div>
+    </div>
+
+    <div class="login-form-panel">
+      <div class="flex justify-between items-center mb-1">
+        <h3>Selamat Datang</h3>
+        <button type="button" class="btn btn-outline btn-xs" onclick="openSupabaseConfigModal()" title="Pengaturan Koneksi Supabase" id="btnCfgSupabase">Koneksi</button>
+      </div>
+      <p class="small text-muted mb-3">Silakan masuk menggunakan akun Administrator, Guru, Wali Kelas, atau Siswa.</p>
+      <form id="loginForm">
+        <div class="form-group">
+          <label class="form-label">Username (Admin / NIP / NISN)</label>
+          <div class="input-icon-wrap">
+            <span class="input-ico-left">
+              <svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </span>
+            <input type="text" id="loginUser" class="form-control" placeholder="administrator" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <div class="input-icon-wrap">
+            <span class="input-ico-left">
+              <svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </span>
+            <input type="password" id="loginPass" class="form-control" style="padding-right:36px;" placeholder="Masukkan password" required>
+            <button type="button" class="input-ico-btn" id="btnTogglePass" onclick="toggleLoginPassword()" title="Tampilkan/Sembunyikan Password"></button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Semester Aktif</label>
+          <div class="input-icon-wrap">
+            <span class="input-ico-left">
+              <svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            </span>
+            <select id="loginSemester" class="form-select"></select>
+          </div>
+        </div>
+        <div id="loginError" class="alert alert-danger small hidden"></div>
+        <button type="submit" class="btn btn-maroon w-100 mt-2" style="padding:10px 16px;">
+          <svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+          Masuk Aplikasi
+        </button>
+      </form>
+      <div class="login-hints">
+        <div><strong>Admin:</strong> <code>administrator</code> / <code>administrator</code></div>
+        <div><strong>Guru:</strong> NIP atau nama tanpa spasi / <code>@dikdasmen123456*</code></div>
+        <div><strong>Siswa:</strong> NISN / <code>erapor2025*</code></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SHELL APLIKASI UTAMA -->
+<div id="appView" class="hidden">
+  <aside id="sidebar" class="sidebar">
+    <div class="sidebar-brand">
+      <div class="flex items-center gap-2">
+        <div class="brand-mark">
+          <svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M8 7h6"/><path d="M8 11h8"/></svg>
+        </div>
+        <div>
+          <h3>e-Rapor SD</h3>
+          <div class="sem-pill" id="sideSemester">-</div>
+        </div>
+      </div>
+      <button class="btn btn-outline-light btn-xs mobile-toggle" onclick="toggleSidebar()" aria-label="Tutup Menu">✕</button>
+    </div>
+    <nav class="sidebar-nav" id="sidebarMenu"></nav>
+    <div class="sidebar-footer">
+      <button class="btn btn-outline-light btn-sm w-100" onclick="logout()" id="btnLogoutSide"></button>
+    </div>
+  </aside>
+
+  <div class="main-wrap">
+    <header class="topbar">
+      <div class="flex items-center gap-2">
+        <button class="btn btn-icon mobile-toggle" onclick="toggleSidebar()" id="btnMobileMenu" aria-label="Buka Menu"></button>
+        <div class="page-title-wrap">
+          <div class="page-title-ico" id="pageTitleIco"></div>
+          <h1 class="topbar-title" id="pageTitle">Dashboard</h1>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="offline-pill" id="modeBadge"><span class="pulse-dot"></span> SUPABASE CLOUD</span>
+        <div class="theme-wrap">
+          <button class="btn btn-icon" id="btnThemePicker" onclick="toggleThemePopover()" title="Ubah Warna Tema"></button>
+          <div id="themePopover" class="theme-popover hidden">
+            <div class="fw-bold small">Ubah Warna Tema</div>
+            <div class="swatch-row">
+              <button class="swatch" data-t="maroon" style="background:#991b1b" title="Merah Maroon SD" onclick="setTheme('maroon')"></button>
+              <button class="swatch" data-t="blue" style="background:#1d4ed8" title="Biru Kemendikdasmen" onclick="setTheme('blue')"></button>
+              <button class="swatch" data-t="emerald" style="background:#047857" title="Hijau Zamrud" onclick="setTheme('emerald')"></button>
+              <button class="swatch" data-t="indigo" style="background:#5b21b6" title="Ungu Elegan" onclick="setTheme('indigo')"></button>
+            </div>
+          </div>
+        </div>
+        <button class="btn btn-icon" id="btnDarkMode" onclick="toggleDarkMode()" title="Mode Terang / Gelap"></button>
+        <div class="flex items-center gap-1" style="padding-left:4px;border-left:1px solid var(--border);">
+          <div class="avatar-circle" id="topUserAvatar">A</div>
+          <div class="text-right" style="line-height:1.25;">
+            <div class="fw-semi small" id="topUserName">-</div>
+            <div class="text-muted" style="font-size:10.5px;font-weight:700;" id="topUserRole">-</div>
+          </div>
+        </div>
+      </div>
+    </header>
+    <main class="content-area" id="pageContent"></main>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script src="assets/icons.js"></script>
+<script src="assets/printer.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
